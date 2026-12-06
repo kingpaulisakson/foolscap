@@ -1,2 +1,5 @@
 .DS_Store
 Foolscap-icons.zip
+node_modules/
+dist/
+__pycache__/

@@ -45,7 +45,7 @@ const server = http.createServer((req, res) => {
   // ---------- copy for Google Docs ----------
   await wake(page);
   await page.click('#btn-export'); await page.click('[data-export="docs"]'); await sleep(300);
-  const clip = await app.evaluate(async ({ clipboard }) => { const item = (await clipboard.read())[0]; return { types: item.types, html: await (await item.getType('text/html')).text(), text: await clipboard.readText() }; });
+  const clip = await app.evaluate(async ({ clipboard }) => { if (typeof clipboard.readHTML === 'function') return { types: clipboard.availableFormats(), html: clipboard.readHTML(), text: clipboard.readText() }; const item = (await clipboard.read())[0]; return { types: item.types, html: await (await item.getType('text/html')).text(), text: await clipboard.readText() }; });
   console.log('CLIP TYPES:', clip.types);
   console.log('CLIP HTML:', clip.html); console.log('CLIP TEXT:', JSON.stringify(clip.text));
   assert.ok(clip.html.includes('<h1>Winter light</h1>') && clip.html.includes('<h2>Part two</h2>') && clip.html.includes('<b>bold</b>'));

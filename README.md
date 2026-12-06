@@ -52,6 +52,10 @@ File ▸ Show Backups in Finder opens the folder. File ▸ Choose Backup Folder�
 Use `--arch=x64` for Intel Macs. Built on a Mac, finish with
 `codesign --force --deep -s - dist/Foolscap-darwin-arm64/Foolscap.app`.
 
+The current Electron needs macOS 13 or later. For macOS 12 (Monterey), add
+`--electron-version=43.9.1`: Electron 43 is the last release that runs there, and it
+gets security fixes only until January 2027. The code runs unchanged on both versions.
+
 To rename the app, change `productName` in `package.json`, `app.setName(...)` in `src/main.js`,
 and the name in the command above.
 

@@ -403,10 +403,15 @@ function registerIpc() {
 
   ipcMain.handle('clipboard:write', async (_e, data) => {
     // Formatted and plain versions go on the clipboard together; the receiving app picks the one it understands.
-    await clipboard.write([new ClipboardItem({
-      'text/html': String(data && data.html || ''),
-      'text/plain': String(data && data.text || ''),
-    })]);
+    const html = String(data && data.html || '');
+    const text = String(data && data.text || '');
+    if (typeof ClipboardItem === 'function') {
+      // Electron 44 and later
+      await clipboard.write([new ClipboardItem({ 'text/html': html, 'text/plain': text })]);
+    } else {
+      // Electron 43 and earlier (the build for macOS 12)
+      clipboard.write({ html, text });
+    }
     return true;
   });
 
