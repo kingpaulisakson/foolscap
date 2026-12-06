@@ -1,0 +1,20 @@
+{
+  "name": "foolscap",
+  "version": "1.1.0",
+  "description": "A quiet place to write.",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node test/storage.test.js"
+  },
+  "keywords": [],
+  "author": "Paul",
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "@electron/packager": "^20.3.0",
+    "electron": "^45.3.0",
+    "playwright-core": "^1.65.0"
+  },
+  "productName": "Foolscap",
+  "private": true
+}

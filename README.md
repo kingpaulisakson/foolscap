@@ -1,0 +1,64 @@
+# Foolscap
+
+A minimalist Mac writing app: one centered column, a title, and a toolbar that only appears when text is selected.
+
+## Writing tools
+
+- **Copy for Google Docs** (Export menu, or ⌥⌘C): puts the draft on the clipboard as clean headings, lists and links with no fonts or colours. A plain ⌘C of a selection is cleaned the same way.
+- **Countdown timer** (hourglass, or ⌥⌘T): 1 to 180 minutes, pause and resume, add or remove a minute while it runs, chime and word tally at the end.
+- **Hemingway mode** (Write menu, or ⇧⌘⌫): Backspace, Delete, cut and undo are switched off. Typing over a selection adds after it.
+- **Suggest Next Line** (⌘J, or the sparkle beside an empty line): asks Claude for the first sentence of the next paragraph. Tab keeps it, Esc dismisses, ⌘J tries another.
+
+### Setting up suggestions
+
+Suggestions use the Claude API, which needs its own key and is billed separately from a Claude subscription.
+
+1. Create a key at https://platform.claude.com/settings/keys. Scope it to a workspace, and give that workspace a spend limit.
+2. In Foolscap open **Aa**, paste the key under "Next-line suggestions", and press Save.
+
+The key is stored encrypted in the Mac's keychain (`anthropic-key.bin` holds the encrypted copy). The editor page can set or remove the key but cannot read it back. Text leaves the Mac only when a suggestion is requested: the title, up to about 12,000 characters before the caret and 1,500 after.
+
+Request code is in `src/assistant.js`. Models: `claude-haiku-5-5` (default) or `claude-sonnet-5-5`.
+
+## Where the writing lives
+
+`~/Library/Application Support/Foolscap/Writing/`
+
+- `Drafts/` — one `.html` file per draft. Each opens in any browser, with or without the app.
+- `Backups/<draft id>/` — timestamped versions. Every version from the last 24 hours is kept; before that, the last one of each day.
+- `Deleted/` — drafts removed in the last 30 days.
+- `settings.json`
+
+File ▸ Show Backups in Finder opens the folder. File ▸ Choose Backup Folder… points backups somewhere else (iCloud Drive, Dropbox, an external drive).
+
+## Run from source
+
+    npm install
+    npm start
+
+## Tests
+
+    npm test                                   # storage: saving, versions, pruning, restore
+    xvfb-run -a node test/e2e.js               # drives the real app (Linux); on a Mac drop xvfb-run
+    xvfb-run -a node test/e2e2.js
+    xvfb-run -a node test/e2e3.js             # copy, timer, Hemingway mode, suggestions (against a local stand-in API)
+
+## Build the Mac app
+
+    npx electron-packager . Foolscap --platform=darwin --arch=arm64 \
+      --icon=build/icon.icns --app-bundle-id=app.foolscap.writer --asar --no-prune \
+      --out=dist --overwrite --ignore="^/(test|build|dist|node_modules)($|/)"
+
+Use `--arch=x64` for Intel Macs. Built on a Mac, finish with
+`codesign --force --deep -s - dist/Foolscap-darwin-arm64/Foolscap.app`.
+
+To rename the app, change `productName` in `package.json`, `app.setName(...)` in `src/main.js`,
+and the name in the command above.
+
+## Layout
+
+- `src/main.js` — window, menus, file dialogs
+- `src/storage.js` — drafts, versions, settings (plain Node, no Electron)
+- `src/assistant.js` — the Claude API request for next-line suggestions (plain Node)
+- `src/preload.js` — the bridge between the two
+- `src/renderer/` — the editor itself (`index.html`, `style.css`, `editor.js`)
