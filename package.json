@@ -1,6 +1,6 @@
 {
   "name": "foolscap",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "A quiet place to write.",
   "main": "src/main.js",
   "scripts": {
@@ -9,12 +9,13 @@
   },
   "keywords": [],
   "author": "Paul",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "devDependencies": {
     "@electron/packager": "^20.3.0",
     "electron": "^45.3.0",
     "playwright-core": "^1.65.0"
   },
   "productName": "Foolscap",
-  "private": true
+  "private": true,
+  "desktopName": "foolscap.desktop"
 }

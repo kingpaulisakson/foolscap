@@ -1,6 +1,6 @@
 # Foolscap
 
-A minimalist Mac writing app: one centered column, a title, and a toolbar that only appears when text is selected.
+A minimalist writing app for macOS and Linux: one centered column, a title, and a toolbar that only appears when text is selected.
 
 ## Writing tools
 
@@ -16,20 +16,20 @@ Suggestions use the Claude API, which needs its own key and is billed separately
 1. Create a key at https://platform.claude.com/settings/keys. Scope it to a workspace, and give that workspace a spend limit.
 2. In Foolscap open **Aa**, paste the key under "Next-line suggestions", and press Save.
 
-The key is stored encrypted in the Mac's keychain (`anthropic-key.bin` holds the encrypted copy). The editor page can set or remove the key but cannot read it back. Text leaves the Mac only when a suggestion is requested: the title, up to about 12,000 characters before the caret and 1,500 after.
+The key is stored encrypted with the system's key store: the Keychain on a Mac, GNOME Keyring or KWallet on Linux (`anthropic-key.bin` holds the encrypted copy). With no key store running, the key is kept only until you quit. The editor page can set or remove the key but cannot read it back. Text leaves the Mac only when a suggestion is requested: the title, up to about 12,000 characters before the caret and 1,500 after.
 
 Request code is in `src/assistant.js`. Models: `claude-haiku-5-5` (default) or `claude-sonnet-5-5`.
 
 ## Where the writing lives
 
-`~/Library/Application Support/Foolscap/Writing/`
+`~/Library/Application Support/Foolscap/Writing/` on a Mac, `~/.config/Foolscap/Writing/` on Linux.
 
 - `Drafts/` — one `.html` file per draft. Each opens in any browser, with or without the app.
 - `Backups/<draft id>/` — timestamped versions. Every version from the last 24 hours is kept; before that, the last one of each day.
 - `Deleted/` — drafts removed in the last 30 days.
 - `settings.json`
 
-File ▸ Show Backups in Finder opens the folder. File ▸ Choose Backup Folder… points backups somewhere else (iCloud Drive, Dropbox, an external drive).
+File ▸ Show Backups in Finder (Files on Linux) opens the folder. File ▸ Choose Backup Folder… points backups somewhere else (iCloud Drive, Dropbox, an external drive).
 
 ## Run from source
 
@@ -59,6 +59,34 @@ gets security fixes only until January 2027. The code runs unchanged on both ver
 To rename the app, change `productName` in `package.json`, `app.setName(...)` in `src/main.js`,
 and the name in the command above.
 
+## Linux
+
+Shortcuts use Ctrl where the Mac uses ⌘, and Alt for ⌥. Three differ because Linux desktops
+already use the Mac versions: the timer is **Ctrl+T**, margins are **Ctrl+[** and **Ctrl+]**,
+and full screen is **F11**. Settings are under Edit ▸ Settings… (Ctrl+,).
+
+Build the packages on a Linux machine, after `npm install`:
+
+    bash build/linux.sh            # x64 and arm64
+    bash build/linux.sh x64        # one architecture
+
+It writes to `dist/linux/`:
+
+- `foolscap_<version>_amd64.deb`, `_arm64.deb`: Debian, Ubuntu, Mint, Pop!_OS. Install with
+  `sudo apt install ./foolscap_<version>_amd64.deb`.
+- `foolscap-<version>-1.x86_64.rpm`, `.aarch64.rpm`: Fedora, RHEL, openSUSE.
+- `Foolscap-<version>-x86_64.AppImage`, `-aarch64.AppImage`: any distribution, no install.
+  Only built when `appimagetool` is on the PATH (or `APPIMAGETOOL=/path/to/it`).
+- `foolscap-<version>-linux-x64.tar.gz`, `-arm64.tar.gz`: unpack anywhere and run `./foolscap`.
+
+The `.deb` and `.rpm` install to `/opt/Foolscap`, add `foolscap` to the PATH and the app menu,
+and set up Chromium's sandbox (on Ubuntu 24.04 and later that includes an AppArmor profile).
+The AppImage and the tarball can't do that; on systems that restrict user namespaces the
+AppImage starts without the sandbox, and the tarball needs `./foolscap --no-sandbox`.
+The `.deb` maintainer comes from `git config`, or set `MAINTAINER="Name <email>"`.
+
+Electron apps need glibc, so these don't run on musl systems such as Alpine.
+
 ## Layout
 
 - `src/main.js` — window, menus, file dialogs
@@ -66,3 +94,4 @@ and the name in the command above.
 - `src/assistant.js` — the Claude API request for next-line suggestions (plain Node)
 - `src/preload.js` — the bridge between the two
 - `src/renderer/` — the editor itself (`index.html`, `style.css`, `editor.js`)
+- `build/icon.py` — draws the icon in each color; `build/linux.sh` and `build/linux/` — the Linux packages

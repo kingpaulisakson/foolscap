@@ -1,6 +1,7 @@
 """Foolscap icon: a Lora SemiBold Italic lowercase f on a flat card.
 Usage: python3 build/icon.py [plum|terracotta|sage|charcoal]   (default plum)
-Writes build/icons/foolscap-<color>.png/.icns for every color, and copies the chosen one to build/icon.icns."""
+Writes build/icons/foolscap-<color>.png/.icns for every color, copies the chosen one to build/icon.icns,
+and makes the Linux icons (build/linux/icons, src/icon.png) from it."""
 import sys, os, shutil
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 S = 2048; k = S/1024
@@ -43,6 +44,13 @@ for name, (bg, fg) in PALETTE.items():
 shutil.copy(f'build/icons/foolscap-{choice}.icns', 'build/icon.icns')
 shutil.copy(f'build/icons/foolscap-{choice}.png', 'build/icon.png')
 Image.open('build/icon.png').resize((256, 256), Image.LANCZOS).save('build/icon-preview.png')
+# Linux: icons there fill more of the square, so crop off the Mac margin.
+LINUX_CROP = (76, 76, 948, 948)
+linux = Image.open('build/icon.png').crop(LINUX_CROP)
+os.makedirs('build/linux/icons', exist_ok=True)
+for n in (16, 24, 32, 48, 64, 128, 256, 512):
+    linux.resize((n, n), Image.LANCZOS).save(f'build/linux/icons/{n}.png', optimize=True)
+linux.resize((512, 512), Image.LANCZOS).save('src/icon.png', optimize=True)   # the window icon on Linux and Windows
 sheet = Image.new('RGB', (4*520, 520), (255, 255, 255))
 for i, name in enumerate(PALETTE):
     t = Image.open(f'build/icons/foolscap-{name}.png').resize((512, 512), Image.LANCZOS)

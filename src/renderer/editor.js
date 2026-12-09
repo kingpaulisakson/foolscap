@@ -220,7 +220,7 @@
       const r = await api.saveDoc(payload());
       if (r && r.backupFallback && !state.warnedFallback) {
         state.warnedFallback = true;
-        toast('Your backup folder isn’t reachable — backing up on this Mac for now.', 5000);
+        toast('Your backup folder isn’t reachable — backing up on this computer for now.', 5000);
       }
       if (!state.dirty) setSaveState('saved');
     } catch {
@@ -1813,12 +1813,56 @@ ${title ? `<h1>${esc(title)}</h1>\n` : ''}${[...tree.children].map(b => b.outerH
     const r = await api.setApiKey(value);
     if (!r.ok) { toast(r.message, 4500); return; }
     input.value = '';
-    toast(r.remembered ? 'API key saved in this Mac’s keychain' : 'API key set until you quit. It couldn’t be stored on this computer.', r.remembered ? 2600 : 6000);
+    toast(r.remembered ? (state.info.mac ? 'API key saved in this Mac’s keychain' : 'API key saved in your system keyring') : 'API key set until you quit. It couldn’t be stored on this computer.', r.remembered ? 2600 : 6000);
   }
   $('#ai-key-save').addEventListener('click', saveKey);
   $('#ai-key').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); saveKey(); } });
   $('#ai-key-remove').addEventListener('click', async () => { await api.setApiKey(''); toast('API key removed'); });
   $('#set-model').addEventListener('change', e => change({ aiModel: e.target.value }));
+
+  /* ================= platform wording ================= */
+
+  /**
+   * The page is written with Mac shortcut symbols. Everywhere else, rewrite them in place:
+   * "⇧⌘H" becomes "Ctrl+Shift+H", and the three shortcuts that differ off the Mac
+   * (timer, margins) take the keys the menu actually uses.
+   */
+  function localizeShortcuts(info) {
+    const keys = info.keys || {};
+    const show = a => String(a || '').replace(/\bCmd\b/, 'Ctrl');
+    const special = {
+      '⌥⌘T': show(keys.timer), '⌥⌘←': show(keys.wider), '⌥⌘→': show(keys.narrower),
+      '⌃⌘F': 'F11', '⌘+': 'Ctrl+=',
+    };
+    const named = { '⌫': 'Backspace', '←': 'Left', '→': 'Right', '↩': 'Enter' };
+    const word = token => {
+      if (special[token]) return special[token];
+      const mods = token.match(/^[⌃⌥⇧⌘]+/)[0];
+      const key = token.slice(mods.length);
+      const parts = [];
+      if (/[⌃⌘]/.test(mods)) parts.push('Ctrl');
+      if (mods.includes('⌥')) parts.push('Alt');
+      if (mods.includes('⇧')) parts.push('Shift');
+      if (key) parts.push(named[key] || key);
+      return parts.join('+');
+    };
+    const fix = text => text.replace(/[⌃⌥⇧⌘]+[^\s)<]?/g, word);
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      if (/[⌃⌥⇧⌘]/.test(n.nodeValue)) n.nodeValue = fix(n.nodeValue);
+    }
+    for (const node of $$('[title]')) {
+      if (/[⌃⌥⇧⌘]/.test(node.title)) node.title = fix(node.title);
+    }
+  }
+
+  function applyPlatform(info) {
+    if (!info) return;
+    $('#btn-reveal-backups').textContent = `Show backups in ${info.fileBrowser || 'Finder'}`;
+    if (info.mac) return;
+    localizeShortcuts(info);
+    for (const k of $$('kbd')) if (k.textContent === 'return') k.textContent = 'Enter';
+  }
 
   /* ================= start ================= */
 
@@ -1826,6 +1870,7 @@ ${title ? `<h1>${esc(title)}</h1>\n` : ''}${[...tree.children].map(b => b.outerH
     document.execCommand('defaultParagraphSeparator', false, 'p');
     const boot = await api.boot();
     state.info = boot.info;
+    applyPlatform(boot.info);
     applySettings(boot.settings, boot.info);
     show(boot.doc);
   })();

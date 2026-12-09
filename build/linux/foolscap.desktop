@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Foolscap
+GenericName=Writing App
+Comment=A quiet place to write
+Exec=foolscap
+Icon=foolscap
+Terminal=false
+Categories=Office;WordProcessor;
+Keywords=write;writing;draft;essay;editor;
+StartupWMClass=foolscap

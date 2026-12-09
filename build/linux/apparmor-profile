@@ -1,0 +1,9 @@
+# Lets Foolscap's sandbox use user namespaces on Ubuntu 24.04 and later.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile foolscap /opt/Foolscap/foolscap flags=(unconfined) {
+  userns,
+
+  include if exists <local/foolscap>
+}

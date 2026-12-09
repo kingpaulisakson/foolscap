@@ -1,0 +1,12 @@
+#!/bin/sh
+# Foolscap AppImage launcher.
+HERE="$(dirname "$(readlink -f "$0")")"
+# An AppImage can't carry the setuid sandbox helper, so Chromium's sandbox needs unprivileged
+# user namespaces. Where the system blocks those (Ubuntu 24.04 and later, some Debian setups),
+# run without the sandbox rather than not at all. Foolscap only ever shows its own local page.
+NOSANDBOX=""
+if [ "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null)" = "1" ] \
+   || [ "$(cat /proc/sys/kernel/unprivileged_userns_clone 2>/dev/null)" = "0" ]; then
+  NOSANDBOX="--no-sandbox"
+fi
+exec "$HERE/usr/lib/foolscap/foolscap" $NOSANDBOX "$@"

@@ -7,6 +7,14 @@ const { Library } = require('./storage');
 const assistant = require('./assistant');
 
 const isMac = process.platform === 'darwin';
+const isLinux = process.platform === 'linux';
+// What the system file browser is called, for "Show … in Finder" and friends.
+const FILE_BROWSER = isMac ? 'Finder' : process.platform === 'win32' ? 'Explorer' : 'Files';
+// Ctrl+Alt+T opens a terminal and Ctrl+Alt+arrows switch workspaces on most Linux desktops,
+// so those three shortcuts differ off the Mac. The page shows whichever set is in use.
+const KEYS = isMac
+  ? { timer: 'Cmd+Alt+T', wider: 'Cmd+Alt+Left', narrower: 'Cmd+Alt+Right' }
+  : { timer: 'Ctrl+T', wider: 'Ctrl+[', narrower: 'Ctrl+]' };
 app.setName('Foolscap');
 
 if (!app.requestSingleInstanceLock()) {
@@ -30,12 +38,22 @@ function libraryRoot() {
 }
 
 /* ---------- the Anthropic API key ----------
- * Kept encrypted with the macOS Keychain (Electron safeStorage). If the Keychain
- * isn't available the key lives in memory only and is forgotten on quit.
+ * Kept encrypted with the system's key store (Electron safeStorage): the Keychain on a Mac,
+ * GNOME Keyring or KWallet on Linux. If none is available the key lives in memory only and
+ * is forgotten on quit.
  * The page can set or remove the key but can never read it back.
  */
 let sessionKey = null;
 const keyFile = () => path.join(libraryRoot(), 'anthropic-key.bin');
+
+function canEncrypt() {
+  if (!safeStorage.isEncryptionAvailable()) return false;
+  // With no keyring running, Linux falls back to a fixed built-in password, which is no
+  // protection at all. Treat that as "no key store" and keep the key in memory instead.
+  if (isLinux && typeof safeStorage.getSelectedStorageBackend === 'function'
+      && safeStorage.getSelectedStorageBackend() === 'basic_text') return false;
+  return true;
+}
 
 function hasKey() {
   return !!sessionKey || fs.existsSync(keyFile());
@@ -43,7 +61,7 @@ function hasKey() {
 function readKey() {
   if (sessionKey) return sessionKey;
   try {
-    if (safeStorage.isEncryptionAvailable()) sessionKey = safeStorage.decryptString(fs.readFileSync(keyFile())) || null;
+    if (canEncrypt()) sessionKey = safeStorage.decryptString(fs.readFileSync(keyFile())) || null;
   } catch { sessionKey = null; }
   return sessionKey;
 }
@@ -58,7 +76,7 @@ function writeKey(key) {
   sessionKey = key;
   let remembered = false;
   try {
-    if (safeStorage.isEncryptionAvailable()) {
+    if (canEncrypt()) {
       fs.writeFileSync(keyFile(), safeStorage.encryptString(key), { mode: 0o600 });
       remembered = true;
     }
@@ -79,6 +97,8 @@ function info() {
     backupFallback: lib.backupFallback,
     version: app.getVersion(),
     mac: isMac,
+    keys: KEYS,
+    fileBrowser: FILE_BROWSER,
     aiKey: hasKey(),
   };
 }
@@ -118,6 +138,7 @@ function createWindow() {
     backgroundColor: PAPER[resolvedTheme()],
     titleBarStyle: isMac ? 'hiddenInset' : 'default',
     trafficLightPosition: { x: 20, y: 22 },
+    ...(isMac ? {} : { icon: path.join(__dirname, 'icon.png') }),   // the Mac takes its icon from the app bundle
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -130,6 +151,7 @@ function createWindow() {
 
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
   win.once('ready-to-show', () => win.show());
+  win.on('focus', () => { if (!isMac) win.flashFrame(false); });
 
   // The editor is the only page this window ever shows.
   win.webContents.on('will-navigate', e => e.preventDefault());
@@ -227,8 +249,8 @@ function buildMenu() {
           ],
         },
         { type: 'separator' },
-        { label: 'Show Backups in Finder', click: () => shell.openPath(lib.backupRoot()) },
-        { label: 'Show Drafts in Finder', click: () => shell.openPath(lib.draftsDir) },
+        { label: `Show Backups in ${FILE_BROWSER}`, click: () => shell.openPath(lib.backupRoot()) },
+        { label: `Show Drafts in ${FILE_BROWSER}`, click: () => shell.openPath(lib.draftsDir) },
         { label: 'Choose Backup Folder…', click: () => chooseBackupFolder() },
         { type: 'separator' },
         send('Delete Draft…', 'delete'),
@@ -244,6 +266,7 @@ function buildMenu() {
         { type: 'separator' },
         send('Copy Draft for Google Docs', 'copy-draft', 'CmdOrCtrl+Alt+C'),
         ...(isMac ? [{ type: 'separator' }, { label: 'Speech', submenu: [{ role: 'startSpeaking' }, { role: 'stopSpeaking' }] }] : []),
+        ...(isMac ? [] : [{ type: 'separator' }, send('Settings…', 'settings', 'Ctrl+,')]),
       ],
     },
     {
@@ -268,7 +291,7 @@ function buildMenu() {
       submenu: [
         send('Suggest Next Line', 'suggest', 'CmdOrCtrl+J'),
         { type: 'separator' },
-        send('Start or Pause Timer', 'timer', 'CmdOrCtrl+Alt+T'),
+        send('Start or Pause Timer', 'timer', KEYS.timer),
         send('Reset Timer', 'timer-reset'),
         { type: 'separator' },
         toggle('Hemingway Mode (No Deleting)', 'hemingway', 'CmdOrCtrl+Shift+Backspace'),
@@ -287,8 +310,8 @@ function buildMenu() {
         { label: 'Smaller Text', accelerator: 'CmdOrCtrl+-', click: () => updateSettings({ fontSize: s.fontSize - 1 }) },
         { label: 'Default Text Size', accelerator: 'CmdOrCtrl+0', click: () => updateSettings({ fontSize: 21 }) },
         { type: 'separator' },
-        { label: 'Wider Margins', accelerator: 'CmdOrCtrl+Alt+Left', click: () => updateSettings({ lineWidth: s.lineWidth - 40 }) },
-        { label: 'Narrower Margins', accelerator: 'CmdOrCtrl+Alt+Right', click: () => updateSettings({ lineWidth: s.lineWidth + 40 }) },
+        { label: 'Wider Margins', accelerator: KEYS.wider, click: () => updateSettings({ lineWidth: s.lineWidth - 40 }) },
+        { label: 'Narrower Margins', accelerator: KEYS.narrower, click: () => updateSettings({ lineWidth: s.lineWidth + 40 }) },
         { type: 'separator' },
         { role: 'togglefullscreen' },
         ...(process.env.LONGHAND_DEV ? [{ role: 'toggleDevTools' }] : []),
@@ -416,7 +439,9 @@ function registerIpc() {
   });
 
   ipcMain.handle('timer:done', () => {
-    if (isMac && app.dock && win && !win.isFocused()) app.dock.bounce('informational');
+    if (!win || win.isDestroyed() || win.isFocused()) return;
+    if (isMac && app.dock) app.dock.bounce('informational');
+    else win.flashFrame(true);   // Linux and Windows: highlight the window in the taskbar
   });
 
   ipcMain.handle('ai:setKey', (_e, key) => {
