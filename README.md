@@ -2,6 +2,11 @@
 
 A minimalist writing app for macOS and Linux: one centered column, a title, and a toolbar that only appears when text is selected.
 
+## Full disclosure
+Foolscap is a personal project. I built it mostly with Claude, and its design is inspired by Medium's writing editor. It isn't affiliated with or endorsed by Medium or Anthropic.
+
+It's shared as is, with no warranty: download, install, clone or fork it at your own risk. See LICENSE for the full terms.
+
 ## Writing tools
 
 - **Copy for Google Docs** (Export menu, or ⌥⌘C): puts the draft on the clipboard as clean headings, lists and links with no fonts or colours. A plain ⌘C of a selection is cleaned the same way.
