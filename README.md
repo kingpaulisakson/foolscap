@@ -47,7 +47,7 @@ File ▸ Show Backups in Finder (Files on Linux) opens the folder. File ▸ Choo
 
     npx electron-packager . Foolscap --platform=darwin --arch=arm64 \
       --icon=build/icon.icns --app-bundle-id=app.foolscap.writer --asar --no-prune \
-      --out=dist --overwrite --ignore="^/(test|build|dist|node_modules)($|/)"
+      --out=dist --overwrite --ignore='^/(?!(src|package\.json|LICENSE|README\.md)($|/))'
 
 Use `--arch=x64` for Intel Macs. Built on a Mac, finish with
 `codesign --force --deep -s - dist/Foolscap-darwin-arm64/Foolscap.app`.
@@ -87,6 +87,17 @@ The `.deb` maintainer comes from `git config`, or set `MAINTAINER="Name <email>"
 
 Electron apps need glibc, so these don't run on musl systems such as Alpine.
 
+## Website
+
+`site/` is foolscapapp.com: one static page in `site/public/`, served by Cloudflare Workers.
+`site/wrangler.jsonc` tells Cloudflare to publish that folder; there is no build step.
+In Cloudflare, the Worker is connected to this repo with its root directory set to `site`,
+so every push to `main` republishes the page.
+
+The download section points at the latest GitHub release and names the files to pick, so
+release files should keep these names: `Foolscap-AppleSilicon.zip`, `Foolscap-Intel.zip`,
+`Foolscap-Intel-macOS12.zip`, plus the Linux files from `build/linux.sh`.
+
 ## Layout
 
 - `src/main.js` — window, menus, file dialogs
@@ -95,3 +106,4 @@ Electron apps need glibc, so these don't run on musl systems such as Alpine.
 - `src/preload.js` — the bridge between the two
 - `src/renderer/` — the editor itself (`index.html`, `style.css`, `editor.js`)
 - `build/icon.py` — draws the icon in each color; `build/linux.sh` and `build/linux/` — the Linux packages
+- `site/` — the foolscapapp.com page

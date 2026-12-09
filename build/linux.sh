@@ -171,8 +171,9 @@ for arch in "${ARCHS[@]}"; do
     arm64) debarch=arm64; rpmarch=aarch64; aiarch=aarch64 ;;
     *) echo "unknown architecture: $arch (use x64 or arm64)"; exit 1 ;;
   esac
+  # Package only what the app needs, so stray folders in the repo never end up inside it.
   npx electron-packager . "$PRODUCT" --platform=linux --arch="$arch" --executable-name="$NAME" \
-    --asar --no-prune --out=dist --overwrite --ignore="^/(test|build|dist|node_modules)($|/)" >/dev/null
+    --asar --no-prune --out=dist --overwrite --ignore='^/(?!(src|package\.json|LICENSE|README\.md)($|/))' >/dev/null
   app="dist/$PRODUCT-linux-$arch"
   # The packager leaves its top folder readable by its owner only; every user needs to run the app.
   chmod -R u+rwX,go+rX,go-w "$app"
